@@ -1,0 +1,43 @@
+# Ví dụ đầy đủ: DB + API + Web (Nginx)
+# Chạy: docker compose up -d
+# Web: http://localhost:8080  |  API: http://localhost:3000
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: secret
+      POSTGRES_DB: mydb
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d mydb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: ./api
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://app:secret@db:5432/mydb
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./static:/usr/share/nginx/html:ro
+    depends_on:
+      - api
+
+volumes:
+  dbdata:
